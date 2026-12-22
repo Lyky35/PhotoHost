@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}PhotoHost · By year{% endblock %}
+{% block content %}
+<h1>When <span class="muted">— by year</span></h1>
+
+{% if years %}
+<div class="tile-grid">
+  {% for y in years %}
+  <a class="tile" href="{{ url_for('year', year=y.year) }}">
+    {% if y.thumb %}
+      <img src="{{ y.thumb }}" alt="" loading="lazy" onerror="this.remove()">
+    {% else %}
+      <div class="tile-empty">🖼️</div>
+    {% endif %}
+    <div class="tile-label">
+      <strong>{{ y.year }}</strong>
+      <span>{{ '{:,}'.format(y.count) }} items{% if y.videos %} · {{ y.videos }} 🎬{% endif %}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <p>📭 No photos or videos indexed yet.</p>
+  <p class="muted">Point the <code>library</code> volume at your photo folder and hit
+    <strong>⟳ Rescan</strong> — or just wait, the first scan starts automatically.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+# PhotoHost — self-hosted photo & video server
+#
+#   docker compose up -d --build
+#
+# Mount your photo library at ./library (or change PH_LIBRARY below).
+# Everything persistent (SQLite DB, thumbnails, session secret) lives in ./data.
+
+services:
+  phothost:
+    build: .
+    image: phothost:latest
+    container_name: phothost
+    ports:
+      - "${PH_PORT:-8000}:8000"
+    volumes:
+      - ./data:/data
+      - ${PH_LIBRARY:-./library}:/library:ro
+    environment:
+      PH_DATADIR: /data
+      PH_LIBRARY: /library
+      PH_PORT: "8000"
+      # PH_THUMB_SIZE: "420"
+      # PH_PER_PAGE: "60"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

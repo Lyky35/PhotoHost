@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PhotoHost{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">📸 PhotoHost</a>
+    {% if session.get('user') %}
+    <nav>
+      <form method="post" action="{{ url_for('rescan') }}" class="inline">
+        <button class="btn ghost" type="submit" title="Scan the library for new photos &amp; videos">⟳ Rescan</button>
+      </form>
+      <span class="user" title="Logged in as {{ session['user'] }}">👤 {{ session['user'] }}</span>
+      <a class="btn ghost" href="{{ url_for('logout') }}">Log out</a>
+    </nav>
+    {% endif %}
+  </header>
+
+  <span id="scan-badge" class="scan-badge hidden" title="PhotoHost is indexing your library">⏳ Scanning library…</span>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    PhotoHost — self-hosted memories · inspired by
+    <a href="https://photostructure.com" rel="noopener">PhotoStructure</a>,
+    LibrePhotos &amp; Immich
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

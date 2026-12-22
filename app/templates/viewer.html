@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ a.taken_at | fmt_datetime }} · PhotoHost{% endblock %}
+{% block content %}
+<div class="viewer-bar">
+  <a class="btn ghost" href="{{ url_for('year_month', year=a.year, month=a.month) }}">← Back</a>
+  <div class="viewer-meta">
+    <strong>{{ a.taken_at | fmt_datetime }}</strong>
+    <span class="muted">{{ a.rel_path }} · {{ a.file_size | fmt_bytes }}{% if a.duration %} · {{ a.duration | fmt_duration }}{% endif %}</span>
+  </div>
+  <div class="viewer-nav">
+    {% if prev_id %}<a class="btn" href="{{ url_for('view', asset_id=prev_id) }}" title="Newer (←)">‹</a>{% endif %}
+    {% if next_id %}<a class="btn" href="{{ url_for('view', asset_id=next_id) }}" title="Older (→)">›</a>{% endif %}
+    <a class="btn" href="{{ url_for('file', asset_id=a.id) }}?download=1" title="Download">⬇</a>
+  </div>
+</div>
+
+<div class="viewer-stage" id="stage">
+  {% if is_heic %}
+    <div class="empty">
+      <p>🖼️ HEIC/HEIF photos can't be previewed in the browser.</p>
+      <a class="btn primary" href="{{ url_for('file', asset_id=a.id) }}?download=1">Download instead</a>
+    </div>
+  {% elif a.media_type == 'video' %}
+    <video controls preload="metadata" src="{{ url_for('file', asset_id=a.id) }}"></video>
+  {% else %}
+    <img src="{{ url_for('file', asset_id=a.id) }}" alt="{{ a.rel_path }}">
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Create account · PhotoHost{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>📸 PhotoHost</h1>
+  <p class="muted">First run — create your account.<br>It's stored (hashed) in the SQLite database.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">
+    <label>Username
+      <input name="username" autocomplete="username" autofocus required minlength="2">
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="new-password" required minlength="6">
+    </label>
+    <label>Repeat password
+      <input name="password2" type="password" autocomplete="new-password" required>
+    </label>
+    <button class="btn primary block" type="submit">Create account</button>
+  </form>
+</div>
+{% endblock %}

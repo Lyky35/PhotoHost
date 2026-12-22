@@ -1,0 +1,11 @@
+# runtime data (SQLite db, thumbnails, session secret)
+data/
+
+# your photo library (mount it, don't commit it)
+library/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.env

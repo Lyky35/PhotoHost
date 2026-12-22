@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ year }} · PhotoHost{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('index') }}">When</a> › <span>{{ year }}</span></nav>
+<h1>{{ year }} <span class="muted">— {{ '{:,}'.format(total) }} items</span></h1>
+
+<div class="tile-grid">
+  {% for m in months %}
+  <a class="tile" href="{{ url_for('year_month', year=year, month=m.month) }}">
+    {% if m.thumb %}
+      <img src="{{ m.thumb }}" alt="" loading="lazy" onerror="this.remove()">
+    {% else %}
+      <div class="tile-empty">🖼️</div>
+    {% endif %}
+    <div class="tile-label">
+      <strong>{{ m.month | month_name }}</strong>
+      <span>{{ '{:,}'.format(m.count) }} items{% if m.videos %} · {{ m.videos }} 🎬{% endif %}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

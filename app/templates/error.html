@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }} · PhotoHost{% endblock %}
+{% block content %}
+<div class="empty">
+  <p style="font-size:3rem;margin:0">{{ code }}</p>
+  <p>{{ message }}</p>
+  <a class="btn primary" href="{{ url_for('index') }}">Back to my library</a>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+flask>=3.0
+pillow>=10.4
+pillow-heif>=0.16
+waitress>=3.0
