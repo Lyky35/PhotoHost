@@ -1,5 +1,7 @@
 # 📸 PhotoHost
 
+[![Build & publish image](https://github.com/Lyky35/PhotoHost/actions/workflows/docker.yml/badge.svg)](https://github.com/Lyky35/PhotoHost/actions/workflows/docker.yml)
+
 A simple, self-hosted photo & video server for your personal library.
 
 Drop your photos and videos into a folder, point PhotoHost at it, and browse
