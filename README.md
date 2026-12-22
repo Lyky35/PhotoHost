@@ -37,7 +37,8 @@ no accounts except yours.
   the original RAW file. EXIF date/camera are read from the RAW container.
 - 🖼️ **TIFF & HEIC too** — formats browsers cannot render are converted to
   JPEG on the fly (and cached) for thumbnails and full-screen viewing, while
-  downloads keep the original file.
+  downloads keep the original file. Embedded ICC profiles (Adobe RGB,
+  Display P3, CMYK…) are converted to sRGB so colors look right everywhere.
 - 🔀 **Browse modes** — a global switch on the home page: **📅 Date** (year →
   month), **📁 Folder** (folder tiles → everything inside, recursively) or
   **📷 Camera** (one tile per EXIF camera → its photos across all dates).

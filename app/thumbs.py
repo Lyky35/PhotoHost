@@ -2,10 +2,14 @@
 
 Photos  -> Pillow (EXIF orientation respected), cached as JPEG.
 Videos  -> ffmpeg grabs a frame near the start, cached as JPEG.
+RAW     -> libraw (rawpy), cached as JPEG.
+Color   -> embedded ICC profiles are converted to sRGB so colors look
+           the same everywhere (browsers assume sRGB for our JPEGs).
 Cache key = path + mtime + size, so changing a file regenerates its thumb.
 """
 
 import hashlib
+import io
 import subprocess
 from pathlib import Path
 
@@ -79,6 +83,30 @@ def _raw_thumb(src: Path, out: Path) -> bool:
 PREVIEW_EXTS = {".tif", ".tiff", ".heic", ".heif"}
 
 
+def _to_srgb(img):
+    """Return the image with its pixels in sRGB.
+
+    Embedded ICC profiles (Adobe RGB, Display P3, CMYK...) are converted;
+    Adobe-style complemented CMYK is un-inverted first. If anything fails
+    the image is returned unchanged.
+    """
+    try:
+        if img.mode == "CMYK" and img.info.get("adobe_transform") == 2:
+            from PIL import ImageOps
+
+            img = ImageOps.invert(img)
+        icc = img.info.get("icc_profile")
+        if icc:
+            from PIL import ImageCms
+
+            src_prof = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+            srgb = ImageCms.createProfile("sRGB")
+            img = ImageCms.profileToProfile(img, src_prof, srgb, outputMode="RGB")
+    except Exception:
+        pass
+    return img
+
+
 def needs_preview(asset) -> bool:
     """True when the original file is not browser-displayable."""
     if asset["media_type"] == "raw":
@@ -111,6 +139,7 @@ def ensure_preview(asset) -> Path | None:
         else:
             with Image.open(src) as img:
                 img = ImageOps.exif_transpose(img)
+                img = _to_srgb(img)
                 if img.mode not in ("RGB", "L"):
                     img = img.convert("RGB")
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -137,6 +166,7 @@ def ensure_thumb(asset) -> Path | None:
             out.parent.mkdir(parents=True, exist_ok=True)
             with Image.open(src) as img:
                 img = ImageOps.exif_transpose(img)
+                img = _to_srgb(img)
                 img.thumbnail((THUMB_SIZE, THUMB_SIZE))
                 if img.mode not in ("RGB", "L"):
                     img = img.convert("RGB")
