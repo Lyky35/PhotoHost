@@ -51,6 +51,9 @@ Open <http://localhost:8000>, create your account on the setup page, and wait
 for the first scan to finish (the ⏳ badge in the corner disappears when the
 library is indexed).
 
+Running it on **another machine** with the library on a share/ZFS dataset?
+See [DEPLOY.md](DEPLOY.md).
+
 ### Configuration
 
 Everything is env-driven (see `docker-compose.yml`):
