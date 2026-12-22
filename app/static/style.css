@@ -328,6 +328,7 @@ footer a { color: var(--accent); }
   padding: 20px;
   z-index: 50;
 }
+.modal.hidden { display: none; }
 .modal-card {
   position: relative;
   background: var(--panel);
