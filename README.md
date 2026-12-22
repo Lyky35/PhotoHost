@@ -20,6 +20,10 @@ container, one SQLite file, no cloud, no accounts except yours.
   and MP4/MOV/MKV/AVI/WebM… Videos get an in-browser player with duration
   badges; thumbnails are generated on the fly (Pillow for photos, ffmpeg for
   video frames) and cached.
+- ⓘ **Metadata on demand** — every photo/video card (and the viewer) has a
+  metadata button: EXIF (camera, lens, exposure, aperture, ISO, focal length,
+  GPS…) for photos, stream info (codec, resolution, frame rate, bitrate,
+  audio) for videos. Extracted on first request and cached in SQLite.
 - 🧭 **Viewer** — full-size media with ←/→ keyboard navigation inside the
   month, download button, breadcrumb back to the grid.
 - 🗄️ **SQLite for everything** — users, the asset index and scan state live in

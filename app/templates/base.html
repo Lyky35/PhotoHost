@@ -23,6 +23,14 @@
 
   <span id="scan-badge" class="scan-badge hidden" title="PhotoHost is indexing your library">⏳ Scanning library…</span>
 
+  <div id="meta-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="meta-title">
+    <div class="modal-card">
+      <button class="modal-close" id="meta-close" type="button" aria-label="Close">×</button>
+      <h3 id="meta-title">Metadata</h3>
+      <div id="meta-body"></div>
+    </div>
+  </div>
+
   <main>
     {% block content %}{% endblock %}
   </main>

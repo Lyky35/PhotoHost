@@ -13,6 +13,7 @@
   <a class="card" href="{{ url_for('view', asset_id=a.id) }}" title="{{ a.rel_path }}">
     <img src="{{ url_for('thumb', asset_id=a.id) }}" alt="" loading="lazy" onerror="this.remove()">
     <div class="card-ph">🎬</div>
+    <button class="meta-btn js-meta" data-id="{{ a.id }}" type="button" title="Show metadata" aria-label="Show metadata">ⓘ</button>
     {% if a.media_type == 'video' %}
       <span class="badge">▶ {{ a.duration | fmt_duration }}</span>
       <span class="kind">video</span>

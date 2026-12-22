@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS assets (
     duration   REAL,                   -- seconds (videos only)
     file_size  INTEGER NOT NULL,
     mtime      REAL NOT NULL,
+    meta_json  TEXT,                   -- cached metadata (EXIF / streams)
     scanned_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -59,9 +60,17 @@ def init_db() -> None:
     conn = connect()
     try:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns introduced after v1.0.0 to existing databases."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(assets)")}
+    if "meta_json" not in cols:
+        conn.execute("ALTER TABLE assets ADD COLUMN meta_json TEXT")
 
 
 def get_secret_key() -> str:

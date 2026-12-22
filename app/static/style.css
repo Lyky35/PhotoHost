@@ -295,3 +295,76 @@ footer a { color: var(--accent); }
   z-index: 20;
 }
 .hidden { display: none; }
+
+/* ---- metadata button + modal ---- */
+.meta-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: .9rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s, background .15s;
+}
+.card:hover .meta-btn { opacity: 1; }
+.meta-btn:hover { background: rgba(0, 0, 0, .85); }
+@media (hover: none) { .meta-btn { opacity: 1; } }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+.modal-card {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  max-width: 540px;
+  width: 100%;
+  max-height: 80vh;
+  overflow: auto;
+}
+.modal-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.modal-close:hover { color: var(--text); }
+.modal-card h3 { margin: 0 0 4px; font-size: 1.05rem; word-break: break-all; }
+.modal-card h4 {
+  margin: 16px 0 6px;
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--muted);
+}
+.modal-card table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.modal-card th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 3px 12px 3px 0;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.modal-card td { padding: 3px 0; word-break: break-word; }

@@ -159,7 +159,8 @@ def scan() -> dict:
                         year=excluded.year, month=excluded.month,
                         width=excluded.width, height=excluded.height,
                         duration=excluded.duration, file_size=excluded.file_size,
-                        mtime=excluded.mtime, scanned_at=excluded.scanned_at
+                        mtime=excluded.mtime, meta_json=NULL,
+                        scanned_at=excluded.scanned_at
                     """,
                     (
                         spath,

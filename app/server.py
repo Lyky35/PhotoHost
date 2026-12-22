@@ -1,5 +1,6 @@
 """Flask app: auth, date-based browsing (year -> month), media serving."""
 
+import json
 import mimetypes
 from datetime import datetime
 from functools import wraps
@@ -9,7 +10,7 @@ from pathlib import Path
 from flask import (Flask, abort, jsonify, redirect, render_template,
                    request, session, url_for, send_file)
 
-from . import auth, db, scanner, thumbs
+from . import auth, db, metadata, scanner, thumbs
 from .config import PER_PAGE
 
 
@@ -303,6 +304,27 @@ def create_app() -> Flask:
     def rescan():
         scanner.scan_async()
         return redirect(request.referrer or url_for("index"))
+
+    @app.route("/api/meta/<int:asset_id>")
+    @login_required
+    def api_meta(asset_id):
+        a = get_asset(asset_id)
+        if not a:
+            abort(404)
+        if a["meta_json"]:
+            cached = json.loads(a["meta_json"])
+        else:
+            cached = metadata.metadata_for(a)
+            conn = db.connect()
+            try:
+                conn.execute(
+                    "UPDATE assets SET meta_json = ? WHERE id = ?",
+                    (json.dumps(cached), a["id"]),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        return jsonify(title=Path(a["path"]).name, groups=cached)
 
     @app.route("/api/status")
     @login_required
