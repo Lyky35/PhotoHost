@@ -14,7 +14,7 @@ docker run -d \
   -p 8000:8000 \
   -v "$PWD/data:/data" \
   -v /mnt/ZFS/downloads/photos:/library:ro \
-  ghcr.io/lyky35/phothost:latest
+  ghcr.io/lyky35/photohost:latest
 ```
 
 Everything below explains the pieces, plus how to build from source instead.
@@ -48,7 +48,7 @@ docker run -d \
   -p 8000:8000 \
   -v "$PWD/data:/data" \
   -v /mnt/ZFS/downloads/photos:/library:ro \
-  ghcr.io/lyky35/phothost:latest
+  ghcr.io/lyky35/photohost:latest
 ```
 
 What the flags mean:
@@ -82,12 +82,12 @@ docker stop phothost && docker rm phothost  # remove (data/ stays on disk)
 **Update to a new version:**
 
 ```bash
-docker pull ghcr.io/lyky35/phothost:latest
+docker pull ghcr.io/lyky35/photohost:latest
 docker stop phothost && docker rm phothost
 docker run -d --name phothost --restart unless-stopped \
   -p 8000:8000 -v "$PWD/data:/data" \
   -v /mnt/ZFS/downloads/photos:/library:ro \
-  ghcr.io/lyky35/phothost:latest
+  ghcr.io/lyky35/photohost:latest
 ```
 
 The SQLite schema migrates itself on startup; the thumbnail cache is keyed by
@@ -129,4 +129,4 @@ docker run -d --name phothost --restart unless-stopped \
 The repo also ships a `docker-compose.yml` that does the same thing with
 `docker compose up -d --build` (library path via a `.env` with `PH_LIBRARY=`).
 Every push to `main` and every `v*` tag rebuilds and republishes
-`ghcr.io/lyky35/phothost` automatically via GitHub Actions.
+`ghcr.io/lyky35/photohost` automatically via GitHub Actions.

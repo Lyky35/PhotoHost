@@ -48,7 +48,7 @@ docker run -d --name phothost --restart unless-stopped \
   -p 8000:8000 \
   -v "$PWD/data:/data" \
   -v "$PWD/library:/library:ro" \
-  ghcr.io/lyky35/phothost:latest
+  ghcr.io/lyky35/photohost:latest
 ```
 
 Open <http://localhost:8000>, create your account on the setup page, and wait
@@ -58,11 +58,11 @@ library is indexed).
 Updating later:
 
 ```bash
-docker pull ghcr.io/lyky35/phothost:latest
+docker pull ghcr.io/lyky35/photohost:latest
 docker stop phothost && docker rm phothost
 docker run -d --name phothost --restart unless-stopped \
   -p 8000:8000 -v "$PWD/data:/data" -v "$PWD/library:/library:ro" \
-  ghcr.io/lyky35/phothost:latest
+  ghcr.io/lyky35/photohost:latest
 ```
 
 Prefer to build from source (or hack on it)? `git clone` the repo and use
@@ -156,7 +156,7 @@ Audited 2026-12-21 with **trivy** (container image + OS packages) and
   reverse proxy if you expose it beyond localhost/LAN.
 
 Keep the image fresh: pull the latest build periodically
-(`docker pull ghcr.io/lyky35/phothost:latest`) to pick up new base packages
+(`docker pull ghcr.io/lyky35/photohost:latest`) to pick up new base packages
 and dependency fixes.
 
 ## License
