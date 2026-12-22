@@ -415,14 +415,32 @@ def create_app() -> Flask:
                 """,
                 (a["taken_at"], a["id"]),
             ).fetchone()
+            month_items = conn.execute(
+                """
+                SELECT id, rel_path, media_type FROM assets
+                WHERE year = ? AND month = ?
+                ORDER BY taken_at DESC, id DESC
+                """,
+                (a["year"], a["month"]),
+            ).fetchall()
         finally:
             conn.close()
 
+        lb_list = []
+        for r in month_items:
+            ext = r["rel_path"].rsplit(".", 1)[-1].lower()
+            lb_list.append({
+                "id": r["id"],
+                "type": r["media_type"],
+                "preview": r["media_type"] == "raw"
+                           or ("." + ext) in thumbs.PREVIEW_EXTS,
+            })
         return render_template(
             "viewer.html", a=a,
             prev_id=newer["id"] if newer else None,
             next_id=older["id"] if older else None,
             needs_preview=thumbs.needs_preview(a),
+            lb_list=lb_list,
         )
 
     # ---- media ------------------------------------------------------------

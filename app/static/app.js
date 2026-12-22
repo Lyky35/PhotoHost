@@ -105,15 +105,28 @@
   // --- fullscreen lightbox: zoom, ‹ › navigation, 5s slideshow ---
   var lightbox = null;
   function lbMediaList() {
-    return Array.prototype.map.call(
-      document.querySelectorAll(".js-full"),
-      function (b) {
+    // viewer page: the month list embedded by the server (the single
+    // .js-full button there is just the entry point, not the list)
+    var el = document.getElementById("lb-data");
+    if (el) {
+      try {
+        var list = (JSON.parse(el.textContent) || []).map(function (it) {
+          return { id: String(it.id), type: it.type, preview: !!it.preview };
+        });
+        if (list.length) return list;
+      } catch (err) {}
+    }
+    var btns = document.querySelectorAll(".js-full");
+    if (btns.length) {
+      return Array.prototype.map.call(btns, function (b) {
         return {
           id: b.getAttribute("data-id"),
           type: b.getAttribute("data-type"),
           preview: b.getAttribute("data-preview") === "1",
         };
       });
+    }
+    return [];
   }
   function closeLightbox() {
     if (!lightbox) return;
@@ -220,24 +233,10 @@
       try { var fp = el.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } catch (err) {}
     }
   }
-  function toggleStageFullscreen() {
-    var stage = document.getElementById("stage");
-    if (!stage) return;
-    if (document.fullscreenElement) {
-      try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (err) {}
-      return;
-    }
-    var el = stage.querySelector("video") || stage;
-    if (el.requestFullscreen) {
-      try { var fp = el.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } catch (err) {}
-    }
-  }
-
   // --- click delegation ---
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest(".js-meta") : null;
     var full = e.target.closest ? e.target.closest(".js-full") : null;
-    var stageFull = e.target.closest ? e.target.closest(".js-stage-full") : null;
     if (btn) {
       e.preventDefault();
       e.stopPropagation();
@@ -246,9 +245,6 @@
       e.preventDefault();
       e.stopPropagation();
       openLightbox(full.getAttribute("data-id"), full.getAttribute("data-type"));
-    } else if (stageFull) {
-      e.preventDefault();
-      toggleStageFullscreen();
     } else if (lightbox &&
                (e.target === lightbox.el || e.target.classList.contains("lightbox-close"))) {
       closeLightbox();
