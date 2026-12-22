@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS assets (
     width      INTEGER,
     height     INTEGER,
     duration   REAL,                   -- seconds (videos only)
+    camera     TEXT,                   -- camera make/model (EXIF, photos)
     file_size  INTEGER NOT NULL,
     mtime      REAL NOT NULL,
     meta_json  TEXT,                   -- cached metadata (EXIF / streams)
@@ -71,6 +72,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(assets)")}
     if "meta_json" not in cols:
         conn.execute("ALTER TABLE assets ADD COLUMN meta_json TEXT")
+    if "camera" not in cols:
+        conn.execute("ALTER TABLE assets ADD COLUMN camera TEXT")
+        # Force one full re-scan so existing photos get their camera recorded.
+        conn.execute("UPDATE assets SET mtime = -1")
 
 
 def get_secret_key() -> str:

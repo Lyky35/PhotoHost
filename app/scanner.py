@@ -65,20 +65,32 @@ def _exif_datetime(img) -> datetime | None:
     return None
 
 
-def _photo_taken_at(path: Path, mtime: float) -> tuple[datetime, int | None, int | None]:
-    """Return (taken_at, width, height) for a photo."""
+def _exif_camera(img) -> str | None:
+    """Camera make + model from IFD0, or None."""
+    try:
+        exif = img.getexif()
+    except Exception:
+        return None
+    make = str(exif.get(271) or "").strip()
+    model = str(exif.get(272) or "").strip()
+    return f"{make} {model}".strip() or None
+
+
+def _photo_taken_at(path: Path, mtime: float) -> tuple[datetime, int | None, int | None, str | None]:
+    """Return (taken_at, width, height, camera) for a photo."""
     try:
         from PIL import Image
 
         with Image.open(path) as img:
             width, height = img.size
             dt = _exif_datetime(img)
+            camera = _exif_camera(img)
             if dt:
-                return dt, width, height
-            return datetime.fromtimestamp(mtime), width, height
+                return dt, width, height, camera
+            return datetime.fromtimestamp(mtime), width, height, camera
     except Exception:
         # Unreadable/unsupported format: fall back to file time.
-        return datetime.fromtimestamp(mtime), None, None
+        return datetime.fromtimestamp(mtime), None, None, None
 
 
 def _video_duration(path: Path) -> float | None:
@@ -99,7 +111,7 @@ def _video_duration(path: Path) -> float | None:
 def _taken_at(path: Path, media_type: str, mtime: float):
     if media_type == "photo":
         return _photo_taken_at(path, mtime)
-    return datetime.fromtimestamp(mtime), None, None
+    return datetime.fromtimestamp(mtime), None, None, None
 
 
 def scan() -> dict:
@@ -145,20 +157,21 @@ def scan() -> dict:
                 if prev and prev[0] == st.st_mtime and prev[1] == st.st_size:
                     continue  # unchanged since last scan
 
-                taken, width, height = _taken_at(p, media_type, st.st_mtime)
+                taken, width, height, camera = _taken_at(p, media_type, st.st_mtime)
                 duration = _video_duration(p) if media_type == "video" else None
                 conn.execute(
                     """
                     INSERT INTO assets(path, rel_path, media_type, mime, taken_at,
-                                       year, month, width, height, duration,
+                                       year, month, width, height, duration, camera,
                                        file_size, mtime, scanned_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))
                     ON CONFLICT(path) DO UPDATE SET
                         rel_path=excluded.rel_path, media_type=excluded.media_type,
                         mime=excluded.mime, taken_at=excluded.taken_at,
                         year=excluded.year, month=excluded.month,
                         width=excluded.width, height=excluded.height,
-                        duration=excluded.duration, file_size=excluded.file_size,
+                        duration=excluded.duration, camera=excluded.camera,
+                        file_size=excluded.file_size,
                         mtime=excluded.mtime, meta_json=NULL,
                         scanned_at=excluded.scanned_at
                     """,
@@ -169,7 +182,7 @@ def scan() -> dict:
                         None,
                         taken.isoformat(sep=" ", timespec="seconds"),
                         taken.year, taken.month,
-                        width, height, duration,
+                        width, height, duration, camera,
                         st.st_size, st.st_mtime,
                     ),
                 )

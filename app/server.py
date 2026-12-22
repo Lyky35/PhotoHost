@@ -212,6 +212,16 @@ def create_app() -> Flask:
         if not 1 <= month <= 12:
             abort(404)
         page = max(1, int(request.args.get("page", 1) or 1))
+        sort = request.args.get("sort", "date")
+        if sort not in ("date", "folder", "camera"):
+            sort = "date"
+        order = {
+            "date": "taken_at DESC, id DESC",
+            "folder": "rel_path ASC, id ASC",
+            # cameras first (A-Z), then date; videos (no camera) sort last
+            "camera": ("CASE WHEN camera IS NULL THEN 1 ELSE 0 END, "
+                       "camera ASC, taken_at DESC, id DESC"),
+        }[sort]
         conn = db.connect()
         try:
             total = conn.execute(
@@ -219,9 +229,9 @@ def create_app() -> Flask:
                 (year, month),
             ).fetchone()["c"]
             items = conn.execute(
-                """
+                f"""
                 SELECT * FROM assets WHERE year = ? AND month = ?
-                ORDER BY taken_at DESC, id DESC LIMIT ? OFFSET ?
+                ORDER BY {order} LIMIT ? OFFSET ?
                 """,
                 (year, month, PER_PAGE, (page - 1) * PER_PAGE),
             ).fetchall()
@@ -232,7 +242,7 @@ def create_app() -> Flask:
         pages = ceil(total / PER_PAGE)
         return render_template(
             "gallery.html", year=year, month=month, items=items,
-            page=page, pages=pages, total=total,
+            page=page, pages=pages, total=total, sort=sort,
         )
 
     @app.route("/view/<int:asset_id>")
@@ -241,23 +251,26 @@ def create_app() -> Flask:
         a = get_asset(asset_id)
         if not a:
             abort(404)
+        # Neighbours on the whole timeline, not just inside this month:
+        # at the oldest/newest item of a month the arrows continue into the
+        # next older/newer month (and stop at the library's extremes).
         conn = db.connect()
         try:
             newer = conn.execute(
                 """
                 SELECT id FROM assets
-                WHERE year = ? AND month = ? AND (taken_at, id) > (?, ?)
+                WHERE (taken_at, id) > (?, ?)
                 ORDER BY taken_at, id LIMIT 1
                 """,
-                (a["year"], a["month"], a["taken_at"], a["id"]),
+                (a["taken_at"], a["id"]),
             ).fetchone()
             older = conn.execute(
                 """
                 SELECT id FROM assets
-                WHERE year = ? AND month = ? AND (taken_at, id) < (?, ?)
+                WHERE (taken_at, id) < (?, ?)
                 ORDER BY taken_at DESC, id DESC LIMIT 1
                 """,
-                (a["year"], a["month"], a["taken_at"], a["id"]),
+                (a["taken_at"], a["id"]),
             ).fetchone()
         finally:
             conn.close()

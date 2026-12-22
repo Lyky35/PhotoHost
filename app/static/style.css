@@ -296,6 +296,23 @@ footer a { color: var(--accent); }
 }
 .hidden { display: none; }
 
+/* ---- gallery sort control ---- */
+.sortbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+  font-size: .85rem;
+}
+.sortbar select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+}
+
 /* ---- metadata button + modal ---- */
 .meta-btn {
   position: absolute;

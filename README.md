@@ -24,8 +24,12 @@ no accounts except yours.
   metadata button: EXIF (camera, lens, exposure, aperture, ISO, focal length,
   GPS…) for photos, stream info (codec, resolution, frame rate, bitrate,
   audio) for videos. Extracted on first request and cached in SQLite.
-- 🧭 **Viewer** — full-size media with ←/→ keyboard navigation inside the
-  month, download button, breadcrumb back to the grid.
+- 🧭 **Viewer** — full-size media with ←/→ keyboard navigation that walks the
+  whole timeline: at the oldest item of a month it continues into the previous
+  month (and year), at the newest into the next one — stopping at the library's
+  oldest/newest item. Download button, breadcrumb back to the grid.
+- 🔀 **Sorting** — month grids can be ordered by **date**, by **folder** or by
+  **camera** (EXIF make/model, captured at scan time; videos sort last).
 - 🗄️ **SQLite for everything** — users, the asset index and scan state live in
   a single `phothost.db`; thumbnails and the session secret live next to it.
 - 🐳 **Docker** — one image, two volumes (`data/` + your library, mounted
