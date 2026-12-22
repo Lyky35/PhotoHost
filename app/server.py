@@ -123,43 +123,115 @@ def create_app() -> Flask:
         return redirect(url_for("login"))
 
     # ---- browsing ----------------------------------------------------------
+    BROWSE_MODES = ("date", "folder", "camera")
+
+    def _browse_mode(conn) -> str:
+        m = db.meta_get(conn, "browse_mode", "date")
+        return m if m in BROWSE_MODES else "date"
+
+    def _tile(url, label, sub, thumb):
+        return {"url": url, "label": label, "sub": sub, "thumb": thumb}
+
+    def _folder_tiles(conn):
+        rows = conn.execute(
+            "SELECT id, rel_path, media_type FROM assets ORDER BY taken_at DESC, id DESC"
+        ).fetchall()
+        groups: dict[str, list] = {}
+        for r in rows:
+            rp = r["rel_path"]
+            d = rp.rsplit("/", 1)[0] if "/" in rp else ""
+            groups.setdefault(d, []).append(r)
+        tiles = []
+        for d in sorted(groups, key=lambda x: (x != "", x.lower())):
+            pre = (d + "/") if d else ""
+            members = [r for r in rows if r["rel_path"].startswith(pre)]
+            videos = sum(1 for r in members if r["media_type"] == "video")
+            tiles.append(_tile(
+                url_for("folder_page", sub=d),
+                d.rsplit("/", 1)[-1] if d else "(library root)",
+                "{:,} items{}".format(len(members), f" · {videos} 🎬" if videos else ""),
+                url_for("thumb", asset_id=members[0]["id"]),
+            ))
+        return tiles
+
+    def _camera_tiles(conn):
+        rows = conn.execute(
+            "SELECT id, camera, media_type FROM assets ORDER BY taken_at DESC, id DESC"
+        ).fetchall()
+        groups: dict[str, list] = {}
+        for r in rows:
+            groups.setdefault(r["camera"] or "", []).append(r)
+        tiles = []
+        for c in sorted([k for k in groups if k], key=str.lower) + [""]:
+            rs = groups[c]
+            videos = sum(1 for r in rs if r["media_type"] == "video")
+            tiles.append(_tile(
+                url_for("camera_page", c=c or "*"),
+                c or "(no camera info)",
+                "{:,} items{}".format(len(rs), f" · {videos} 🎬" if videos else ""),
+                url_for("thumb", asset_id=rs[0]["id"]),
+            ))
+        return tiles
+
     @app.route("/")
     @login_required
     def index():
+        mode = "date"
         conn = db.connect()
         try:
-            years = conn.execute(
-                """
-                SELECT year, COUNT(*) AS count,
-                       COALESCE(SUM(media_type = 'video'), 0) AS videos
-                FROM assets GROUP BY year ORDER BY year DESC
-                """
-            ).fetchall()
-            reps = {
-                r["year"]: r
-                for r in conn.execute(
+            mode = _browse_mode(conn)
+            if mode == "folder":
+                tiles = _folder_tiles(conn)
+            elif mode == "camera":
+                tiles = _camera_tiles(conn)
+            else:
+                years = conn.execute(
                     """
-                    SELECT * FROM (
-                        SELECT a.*, ROW_NUMBER() OVER (
-                            PARTITION BY year ORDER BY taken_at DESC, id DESC
-                        ) AS rn FROM assets a
-                    ) WHERE rn = 1
+                    SELECT year, COUNT(*) AS count,
+                           COALESCE(SUM(media_type = 'video'), 0) AS videos
+                    FROM assets GROUP BY year ORDER BY year DESC
                     """
-                )
-            }
+                ).fetchall()
+                reps = {
+                    r["year"]: r
+                    for r in conn.execute(
+                        """
+                        SELECT * FROM (
+                            SELECT a.*, ROW_NUMBER() OVER (
+                                PARTITION BY year ORDER BY taken_at DESC, id DESC
+                            ) AS rn FROM assets a
+                        ) WHERE rn = 1
+                        """
+                    )
+                }
+                tiles = []
+                for y in years:
+                    rep = reps.get(y["year"])
+                    tiles.append(_tile(
+                        url_for("year", year=y["year"]),
+                        str(y["year"]),
+                        "{:,} items{}".format(
+                            y["count"], f" · {y['videos']} 🎬" if y["videos"] else ""),
+                        url_for("thumb", asset_id=rep["id"]) if rep else None,
+                    ))
         finally:
             conn.close()
+        return render_template("index.html", tiles=tiles, mode=mode)
 
-        items = []
-        for y in years:
-            rep = reps.get(y["year"])
-            items.append({
-                "year": y["year"],
-                "count": y["count"],
-                "videos": y["videos"],
-                "thumb": url_for("thumb", asset_id=rep["id"]) if rep else None,
-            })
-        return render_template("index.html", years=items)
+    @app.route("/mode/<m>")
+    @login_required
+    def set_mode(m):
+        if m not in BROWSE_MODES:
+            abort(404)
+        conn = db.connect()
+        try:
+            db.meta_set(conn, "browse_mode", m)
+        finally:
+            conn.close()
+        return redirect(url_for("index"))
+
+    def _like_escape(s: str) -> str:
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     @app.route("/<int:year>")
     @login_required
@@ -212,16 +284,6 @@ def create_app() -> Flask:
         if not 1 <= month <= 12:
             abort(404)
         page = max(1, int(request.args.get("page", 1) or 1))
-        sort = request.args.get("sort", "date")
-        if sort not in ("date", "folder", "camera"):
-            sort = "date"
-        order = {
-            "date": "taken_at DESC, id DESC",
-            "folder": "rel_path ASC, id ASC",
-            # cameras first (A-Z), then date; videos (no camera) sort last
-            "camera": ("CASE WHEN camera IS NULL THEN 1 ELSE 0 END, "
-                       "camera ASC, taken_at DESC, id DESC"),
-        }[sort]
         conn = db.connect()
         try:
             total = conn.execute(
@@ -229,9 +291,9 @@ def create_app() -> Flask:
                 (year, month),
             ).fetchone()["c"]
             items = conn.execute(
-                f"""
+                """
                 SELECT * FROM assets WHERE year = ? AND month = ?
-                ORDER BY {order} LIMIT ? OFFSET ?
+                ORDER BY taken_at DESC, id DESC LIMIT ? OFFSET ?
                 """,
                 (year, month, PER_PAGE, (page - 1) * PER_PAGE),
             ).fetchall()
@@ -240,9 +302,90 @@ def create_app() -> Flask:
         if total == 0:
             abort(404)
         pages = ceil(total / PER_PAGE)
+        mname = app.jinja_env.filters["month_name"](month)
         return render_template(
-            "gallery.html", year=year, month=month, items=items,
-            page=page, pages=pages, total=total, sort=sort,
+            "gallery.html",
+            crumbs=[{"url": url_for("index"), "label": "When"},
+                    {"url": url_for("year", year=year), "label": str(year)},
+                    {"url": None, "label": mname}],
+            heading=f"{mname} {year}",
+            items=items, page=page, pages=pages, total=total,
+            prev_url=url_for("year_month", year=year, month=month, page=page - 1),
+            next_url=url_for("year_month", year=year, month=month, page=page + 1),
+        )
+
+    @app.route("/folder/", defaults={"sub": ""})
+    @app.route("/folder/<path:sub>")
+    @login_required
+    def folder_page(sub):
+        if any(part == ".." for part in sub.split("/")):
+            abort(404)
+        page = max(1, int(request.args.get("page", 1) or 1))
+        conn = db.connect()
+        try:
+            if sub:
+                where = "rel_path LIKE ? ESCAPE '\\'"
+                args = [_like_escape(sub) + "/%"]
+            else:
+                where, args = "1=1", []
+            total = conn.execute(
+                f"SELECT COUNT(*) AS c FROM assets WHERE {where}", args
+            ).fetchone()["c"]
+            items = conn.execute(
+                f"""
+                SELECT * FROM assets WHERE {where}
+                ORDER BY taken_at DESC, id DESC LIMIT ? OFFSET ?
+                """,
+                args + [PER_PAGE, (page - 1) * PER_PAGE],
+            ).fetchall()
+        finally:
+            conn.close()
+        if total == 0:
+            abort(404)
+        pages = ceil(total / PER_PAGE)
+        name = sub.rsplit("/", 1)[-1] if sub else "(library root)"
+        return render_template(
+            "gallery.html",
+            crumbs=[{"url": url_for("index"), "label": "Home"},
+                    {"url": None, "label": name}],
+            heading=name, items=items, page=page, pages=pages, total=total,
+            prev_url=url_for("folder_page", sub=sub, page=page - 1),
+            next_url=url_for("folder_page", sub=sub, page=page + 1),
+        )
+
+    @app.route("/camera")
+    @login_required
+    def camera_page():
+        c = request.args.get("c", "*")
+        page = max(1, int(request.args.get("page", 1) or 1))
+        conn = db.connect()
+        try:
+            if c == "*":
+                where, args, name = "camera IS NULL", [], "(no camera info)"
+            else:
+                where, args, name = "camera = ?", [c], c
+            total = conn.execute(
+                f"SELECT COUNT(*) AS c FROM assets WHERE {where}", args
+            ).fetchone()["c"]
+            items = conn.execute(
+                f"""
+                SELECT * FROM assets WHERE {where}
+                ORDER BY taken_at DESC, id DESC LIMIT ? OFFSET ?
+                """,
+                args + [PER_PAGE, (page - 1) * PER_PAGE],
+            ).fetchall()
+        finally:
+            conn.close()
+        if total == 0:
+            abort(404)
+        pages = ceil(total / PER_PAGE)
+        return render_template(
+            "gallery.html",
+            crumbs=[{"url": url_for("index"), "label": "Home"},
+                    {"url": None, "label": name}],
+            heading=name, items=items, page=page, pages=pages, total=total,
+            prev_url=url_for("camera_page", c=c, page=page - 1),
+            next_url=url_for("camera_page", c=c, page=page + 1),
         )
 
     @app.route("/view/<int:asset_id>")

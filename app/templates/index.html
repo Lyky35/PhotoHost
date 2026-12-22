@@ -1,20 +1,28 @@
 {% extends 'base.html' %}
-{% block title %}PhotoHost · By year{% endblock %}
+{% block title %}PhotoHost{% endblock %}
 {% block content %}
-<h1>When <span class="muted">— by year</span></h1>
+<div class="modes" role="group" aria-label="Browse mode">
+  <a class="mode{% if mode == 'date' %} active{% endif %}" href="{{ url_for('set_mode', m='date') }}" title="Browse by year and month">📅 Date</a>
+  <a class="mode{% if mode == 'folder' %} active{% endif %}" href="{{ url_for('set_mode', m='folder') }}" title="Browse by folder">📁 Folder</a>
+  <a class="mode{% if mode == 'camera' %} active{% endif %}" href="{{ url_for('set_mode', m='camera') }}" title="Browse by camera (EXIF)">📷 Camera</a>
+</div>
 
-{% if years %}
+<h1>{% if mode == 'date' %}When <span class="muted">— by year</span>
+    {% elif mode == 'folder' %}Folders <span class="muted">— browse the library as folders</span>
+    {% else %}Cameras <span class="muted">— browse by camera (EXIF)</span>{% endif %}</h1>
+
+{% if tiles %}
 <div class="tile-grid">
-  {% for y in years %}
-  <a class="tile" href="{{ url_for('year', year=y.year) }}">
-    {% if y.thumb %}
-      <img src="{{ y.thumb }}" alt="" loading="lazy" onerror="this.remove()">
+  {% for t in tiles %}
+  <a class="tile" href="{{ t.url }}">
+    {% if t.thumb %}
+      <img src="{{ t.thumb }}" alt="" loading="lazy" onerror="this.remove()">
     {% else %}
       <div class="tile-empty">🖼️</div>
     {% endif %}
     <div class="tile-label">
-      <strong>{{ y.year }}</strong>
-      <span>{{ '{:,}'.format(y.count) }} items{% if y.videos %} · {{ y.videos }} 🎬{% endif %}</span>
+      <strong>{{ t.label }}</strong>
+      <span>{{ t.sub }}</span>
     </div>
   </a>
   {% endfor %}

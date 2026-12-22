@@ -296,22 +296,18 @@ footer a { color: var(--accent); }
 }
 .hidden { display: none; }
 
-/* ---- gallery sort control ---- */
-.sortbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 14px;
+/* ---- browse-mode switch (home page) ---- */
+.modes { display: flex; gap: 8px; margin: 2px 0 14px; }
+.mode {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-decoration: none;
   font-size: .85rem;
 }
-.sortbar select {
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font: inherit;
-}
+.mode:hover { color: var(--text); border-color: #33405a; }
+.mode.active { background: var(--panel); color: var(--text); border-color: #33405a; }
 
 /* ---- metadata button + modal ---- */
 .meta-btn {
@@ -345,7 +341,14 @@ footer a { color: var(--accent); }
   align-items: center;
   justify-content: center;
   z-index: 60;
-  cursor: zoom-out;
+  overflow: hidden;
+}
+.lb-media {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .lightbox img,
 .lightbox video {
@@ -370,6 +373,49 @@ footer a { color: var(--accent); }
   cursor: pointer;
 }
 .lightbox-close:hover { background: rgba(0, 0, 0, .8); }
+.lb-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 62;
+  width: 44px;
+  height: 72px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .35);
+  color: #fff;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lb-arrow:hover { background: rgba(0, 0, 0, .6); }
+.lb-arrow:disabled { opacity: .25; cursor: default; }
+.lb-prev { left: 12px; }
+.lb-next { right: 12px; }
+.lb-controls {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  font-size: .8rem;
+}
+.lb-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.lb-btn:hover { color: #ffd479; }
 .lightbox.loading::after {
   content: "";
   position: absolute;

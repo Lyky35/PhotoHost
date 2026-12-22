@@ -28,8 +28,12 @@ no accounts except yours.
   whole timeline: at the oldest item of a month it continues into the previous
   month (and year), at the newest into the next one — stopping at the library's
   oldest/newest item. Download button, breadcrumb back to the grid.
-- 🔀 **Sorting** — month grids can be ordered by **date**, by **folder** or by
-  **camera** (EXIF make/model, captured at scan time; videos sort last).
+- ⛶ **Fullscreen lightbox** — scroll wheel (or double-click) to zoom, drag to
+  pan while zoomed, ‹ › buttons and arrow keys to step through the grid, and a
+  ▶ slideshow that spends 5 seconds per image.
+- 🔀 **Browse modes** — a global switch on the home page: **📅 Date** (year →
+  month), **📁 Folder** (folder tiles → everything inside, recursively) or
+  **📷 Camera** (one tile per EXIF camera → its photos across all dates).
 - 🗄️ **SQLite for everything** — users, the asset index and scan state live in
   a single `phothost.db`; thumbnails and the session secret live next to it.
 - 🐳 **Docker** — one image, two volumes (`data/` + your library, mounted

@@ -1,23 +1,12 @@
 {% extends 'base.html' %}
-{% block title %}{{ month | month_name }} {{ year }} · PhotoHost{% endblock %}
+{% block title %}{{ heading }} · PhotoHost{% endblock %}
 {% block content %}
 <nav class="crumbs">
-  <a href="{{ url_for('index') }}">When</a> ›
-  <a href="{{ url_for('year', year=year) }}">{{ year }}</a> ›
-  <span>{{ month | month_name }}</span>
+  {% for c in crumbs %}
+    {% if c.url %}<a href="{{ c.url }}">{{ c.label }}</a> › {% else %}<span>{{ c.label }}</span>{% endif %}
+  {% endfor %}
 </nav>
-<h1>{{ month | month_name }} {{ year }} <span class="muted">— {{ '{:,}'.format(total) }} items</span></h1>
-
-<div class="sortbar">
-  <span class="muted">Sort</span>
-  <form method="get">
-    <select name="sort" onchange="this.form.submit()" aria-label="Sort order">
-      <option value="date"{% if sort == "date" %} selected{% endif %}>Date</option>
-      <option value="folder"{% if sort == "folder" %} selected{% endif %}>Folder</option>
-      <option value="camera"{% if sort == "camera" %} selected{% endif %}>Camera</option>
-    </select>
-  </form>
-</div>
+<h1>{{ heading }} <span class="muted">— {{ '{:,}'.format(total) }} items</span></h1>
 
 <div class="card-grid">
   {% for a in items %}
@@ -39,11 +28,11 @@
 {% if pages > 1 %}
 <div class="pager">
   {% if page > 1 %}
-    <a class="btn" href="{{ url_for('year_month', year=year, month=month, page=page-1) }}">← Newer</a>
+    <a class="btn" href="{{ prev_url }}">← Newer</a>
   {% endif %}
   <span class="muted">Page {{ page }} of {{ pages }}</span>
   {% if page < pages %}
-    <a class="btn" href="{{ url_for('year_month', year=year, month=month, page=page+1) }}">Older →</a>
+    <a class="btn" href="{{ next_url }}">Older →</a>
   {% endif %}
 </div>
 {% endif %}
