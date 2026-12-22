@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.13-slim-trixie
 
 # ffmpeg: video thumbnails (+ ffprobe for durations)
 RUN apt-get update \
@@ -8,7 +8,8 @@ RUN apt-get update \
 WORKDIR /srv/phothost
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -U pip \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 

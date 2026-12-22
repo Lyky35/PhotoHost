@@ -117,6 +117,29 @@ PhotoHost/
 - No dedup, no face recognition, no map — it does one thing: your memories,
   by the day they happened.
 
+## Security & vulnerability status
+
+Audited 2026-12-21 with **trivy** (container image + OS packages) and
+**pip-audit** (PyPI dependencies) against base image `python:3.13-slim-trixie`.
+
+- **Python deps**: all current. The one open advisory is Pillow
+  CVE-2026-137940 (SIGFPE in `ImageMath` integer divide/modulo on crafted
+  mode-I TIFFs). No fixed release exists yet, and PhotoHost never calls
+  `ImageMath` — it only reads EXIF and resizes — so it is not reachable.
+- **OS packages**: the remaining advisories are Debian-unfixed 2026 CVEs in
+  base libraries (libxml2, libsqlite3, expat, util-linux, krb5, mbedtls…).
+  None of them sit on a code path this app uses: no XML parsing, no TLS
+  server, no mount/login tooling; the SQLite ones only ever touch
+  PhotoHost's own index database, never untrusted input.
+- `CVE-2025-47273` (setuptools) is in `.trivyignore`: it appears only in
+  pip's bundled SBOM; the code is not present in the image.
+- The media library is mounted **read-only**; originals are streamed from it
+  and never modified. TLS termination is out of scope — put this behind a
+  reverse proxy if you expose it beyond localhost/LAN.
+
+Keep the image fresh: rebuild periodically (`docker compose up -d --build`)
+to pick up new base packages and dependency fixes.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

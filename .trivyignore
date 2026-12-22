@@ -1,0 +1,8 @@
+# Trivy ignore list — entries with written justification.
+
+# setuptools 70.3.0 is only declared in pip's bundled CycloneDX SBOM
+# (pip/_vendor/bom.cdx.json); the package is neither vendored nor
+# importable in this image. CVE-2025-47273 (path traversal in setuptools'
+# PackageIndex) requires running setuptools' download/build tooling,
+# which this image never does.
+CVE-2025-47273
