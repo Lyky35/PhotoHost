@@ -102,6 +102,21 @@ PhotoHost speaks plain HTTP with cookie sessions. On a shared network put it
 behind a TLS reverse proxy (caddy/nginx/traefik), or bind to localhost and
 proxy: `-p 127.0.0.1:8000:8000`.
 
+## Security
+
+- **Login** — PBKDF2-SHA256 (200k iterations) with constant-time compare, and
+  per-IP throttling: 8 failures in 10 minutes trigger a 10-minute lockout.
+  The first `X-Forwarded-For` hop is used, so it works behind Cloudflare/nginx.
+- **Session cookie** — `HttpOnly`, `SameSite=Lax` and `Secure` by default.
+  For plain-HTTP LAN testing set `PH_INSECURE_COOKIES=1` to drop `Secure`.
+- **Headers** — every response carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, a strict
+  `Content-Security-Policy`, and `Strict-Transport-Security` whenever the
+  request arrives over HTTPS or `X-Forwarded-Proto: https`.
+- **CSRF** — state-changing POSTs (rescan) carry a per-session token.
+- Terminate TLS at a reverse proxy (Cloudflare, Caddy, nginx…) and publish
+  only the proxy; keep the container itself on a private network.
+
 ## Troubleshooting
 
 - **Empty library** — verify the mount inside the container:

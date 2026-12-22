@@ -13,6 +13,7 @@
     {% if session.get('user') %}
     <nav>
       <form method="post" action="{{ url_for('rescan') }}" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <button class="btn ghost" type="submit" title="Scan the library for new photos &amp; videos">⟳ Rescan</button>
       </form>
       <span class="user" title="Logged in as {{ session['user'] }}">👤 {{ session['user'] }}</span>

@@ -2,6 +2,9 @@
 
 import json
 import mimetypes
+import os
+import secrets
+import time
 from datetime import datetime
 from functools import wraps
 from math import ceil
@@ -18,6 +21,34 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.secret_key = db.get_secret_key()
     db.init_db()
+
+    # Hardened session cookie: HttpOnly + SameSite always; Secure by default
+    # (the public deployment runs behind TLS). Plain-HTTP LAN testing can opt
+    # out with PH_INSECURE_COOKIES=1.
+    _insecure_cookies = os.environ.get(
+        "PH_INSECURE_COOKIES", "").lower() in ("1", "true", "yes")
+    app.config.update(
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=not _insecure_cookies,
+    )
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        resp.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data:; media-src 'self'; "
+            "script-src 'self'; style-src 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
+        if request.is_secure or request.headers.get(
+                "X-Forwarded-Proto", "").lower() == "https":
+            resp.headers.setdefault(
+                "Strict-Transport-Security", "max-age=15552000")
+        return resp
 
     # ---- template filters -------------------------------------------------
     @app.template_filter("fmt_duration")
@@ -58,6 +89,33 @@ def create_app() -> Flask:
         return f"{dt.strftime('%B')} {dt.day}, {dt.year} · {t}"
 
     # ---- helpers ----------------------------------------------------------
+    def csrf_token():
+        tok = session.get("csrf")
+        if not tok:
+            tok = secrets.token_hex(16)
+            session["csrf"] = tok
+        return tok
+
+    app.jinja_env.globals["csrf_token"] = csrf_token
+
+    # Login brute-force throttle: N failures per client IP within the window
+    # lock out for LOCK seconds. X-Forwarded-For first hop (deployments sit
+    # behind a reverse proxy such as Cloudflare).
+    LOGIN_WINDOW, LOGIN_MAX, LOGIN_LOCK = 600, 8, 600
+    _login_hits: dict[str, list[float]] = {}
+
+    def _client_ip() -> str:
+        xff = request.headers.get("X-Forwarded-For", "")
+        if xff:
+            return xff.split(",")[0].strip()
+        return request.remote_addr or "?"
+
+    def _login_blocked(ip: str) -> bool:
+        now = time.time()
+        hits = [t for t in _login_hits.get(ip, []) if now - t < LOGIN_WINDOW]
+        _login_hits[ip] = hits
+        return len(hits) >= LOGIN_MAX and now - hits[-1] < LOGIN_LOCK
+
     def login_required(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
@@ -106,15 +164,21 @@ def create_app() -> Flask:
         error = None
         nxt = request.values.get("next", "")
         if request.method == "POST":
-            username = request.form.get("username", "").strip()
-            password = request.form.get("password", "")
-            user = auth.get_user(username)
-            if user and auth.verify_password(password, user["password_hash"]):
-                session["user"] = user["username"]
-                if nxt.startswith("/") and not nxt.startswith("//"):
-                    return redirect(nxt)
-                return redirect(url_for("index"))
-            error = "Invalid username or password."
+            ip = _client_ip()
+            if _login_blocked(ip):
+                error = "Too many failed attempts — try again later."
+            else:
+                username = request.form.get("username", "").strip()
+                password = request.form.get("password", "")
+                user = auth.get_user(username)
+                if user and auth.verify_password(password, user["password_hash"]):
+                    _login_hits.pop(ip, None)
+                    session["user"] = user["username"]
+                    if nxt.startswith("/") and not nxt.startswith("//"):
+                        return redirect(nxt)
+                    return redirect(url_for("index"))
+                _login_hits.setdefault(ip, []).append(time.time())
+                error = "Invalid username or password."
         return render_template("login.html", error=error, next=nxt)
 
     @app.route("/logout")
@@ -488,6 +552,9 @@ def create_app() -> Flask:
     @app.route("/rescan", methods=["POST"])
     @login_required
     def rescan():
+        tok = session.get("csrf")
+        if not tok or request.form.get("csrf") != tok:
+            abort(400)
         scanner.scan_async()
         return redirect(request.referrer or url_for("index"))
 

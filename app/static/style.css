@@ -229,6 +229,7 @@ footer a { color: var(--accent); }
 }
 .kind.photo { color: #9fd0ff; }
 .kind.raw { color: #ffd479; }
+.err-code { font-size: 3rem; margin: 0; }
 .card:hover .kind { opacity: 1; }
 
 /* ---- pager ---- */
