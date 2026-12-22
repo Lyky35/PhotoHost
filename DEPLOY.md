@@ -114,6 +114,11 @@ proxy: `-p 127.0.0.1:8000:8000`.
   `Content-Security-Policy`, and `Strict-Transport-Security` whenever the
   request arrives over HTTPS or `X-Forwarded-Proto: https`.
 - **CSRF** — state-changing POSTs (rescan) carry a per-session token.
+- **`<data>/flogin.log`** — append-only plain-text log of failed/throttled
+  logins (client IP, username **and the attempted password in clear text**,
+  by owner request) plus 500/scan errors. Created mode `0600`; anyone who
+  can read it can read every credential ever mistyped — keep the data
+  directory locked down and scrub or protect backups of it.
 - Terminate TLS at a reverse proxy (Cloudflare, Caddy, nginx…) and publish
   only the proxy; keep the container itself on a private network.
 

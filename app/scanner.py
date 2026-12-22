@@ -12,7 +12,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from . import db
+from . import db, logs
 from .config import LIBRARY_DIR
 
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
@@ -248,6 +248,7 @@ def scan() -> dict:
         db.meta_set(conn, "scan_state", "idle")
         return stats
     except Exception as exc:  # keep the app alive; surface state in /api/status
+        logs.log_line(f"SCAN ERROR {exc}")
         try:
             db.meta_set(conn, "scan_state", f"error: {exc}")
         except Exception:

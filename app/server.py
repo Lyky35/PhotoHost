@@ -13,7 +13,7 @@ from pathlib import Path
 from flask import (Flask, abort, jsonify, redirect, render_template,
                    request, session, url_for, send_file)
 
-from . import auth, db, metadata, scanner, thumbs
+from . import auth, db, logs, metadata, scanner, thumbs
 from .config import PER_PAGE
 
 
@@ -49,6 +49,13 @@ def create_app() -> Flask:
             resp.headers.setdefault(
                 "Strict-Transport-Security", "max-age=15552000")
         return resp
+
+    @app.errorhandler(500)
+    def handle_500(exc):
+        import traceback
+
+        logs.log_line("ERROR 500 " + "".join(traceback.format_exception(exc)))
+        return render_template("error.html", code=500), 500
 
     # ---- template filters -------------------------------------------------
     @app.template_filter("fmt_duration")
@@ -165,11 +172,13 @@ def create_app() -> Flask:
         nxt = request.values.get("next", "")
         if request.method == "POST":
             ip = _client_ip()
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
             if _login_blocked(ip):
+                logs.log_line(
+                    f"LOGIN THROTTLED ip={ip} user={username} password={password}")
                 error = "Too many failed attempts — try again later."
             else:
-                username = request.form.get("username", "").strip()
-                password = request.form.get("password", "")
                 user = auth.get_user(username)
                 if user and auth.verify_password(password, user["password_hash"]):
                     _login_hits.pop(ip, None)
@@ -178,6 +187,8 @@ def create_app() -> Flask:
                         return redirect(nxt)
                     return redirect(url_for("index"))
                 _login_hits.setdefault(ip, []).append(time.time())
+                logs.log_line(
+                    f"LOGIN FAILED ip={ip} user={username} password={password}")
                 error = "Invalid username or password."
         return render_template("login.html", error=error, next=nxt)
 
