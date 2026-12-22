@@ -6,10 +6,8 @@ A simple, self-hosted photo & video server for your personal library.
 
 Drop your photos and videos into a folder, point PhotoHost at it, and browse
 everything **by date** — year → month → media grid — with photos and videos
-side by side. Inspired by [PhotoStructure](https://photostructure.com)'s "When"
-facets, [LibrePhotos](https://github.com/LibrePhotos/librephotos) and
-[Immich](https://github.com/immich-app/immich), but deliberately small: one
-container, one SQLite file, no cloud, no accounts except yours.
+side by side. Deliberately small: one container, one SQLite file, no cloud,
+no accounts except yours.
 
 ## Features
 

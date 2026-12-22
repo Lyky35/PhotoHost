@@ -9,6 +9,7 @@
   </div>
   <div class="viewer-nav">
     <button class="btn js-meta" data-id="{{ a.id }}" type="button" title="Show metadata">ⓘ Metadata</button>
+    <button class="btn js-stage-full" type="button" title="Toggle full screen">⛶ Full screen</button>
     {% if prev_id %}<a class="btn" href="{{ url_for('view', asset_id=prev_id) }}" title="Newer (←)">‹</a>{% endif %}
     {% if next_id %}<a class="btn" href="{{ url_for('view', asset_id=next_id) }}" title="Older (→)">›</a>{% endif %}
     <a class="btn" href="{{ url_for('file', asset_id=a.id) }}?download=1" title="Download">⬇</a>

@@ -42,18 +42,91 @@
   }
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest(".js-meta") : null;
+    var full = e.target.closest ? e.target.closest(".js-full") : null;
+    var stageFull = e.target.closest ? e.target.closest(".js-stage-full") : null;
     if (btn) {
       e.preventDefault();
       e.stopPropagation();
       openMeta(btn.getAttribute("data-id"));
+    } else if (full) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLightbox(full.getAttribute("data-id"), full.getAttribute("data-type"));
+    } else if (stageFull) {
+      e.preventDefault();
+      toggleStageFullscreen();
+    } else if (lightbox &&
+               (e.target === lightbox || e.target.classList.contains("lightbox-close") ||
+                e.target.tagName === "IMG")) {
+      closeLightbox();
     } else if (modal && !modal.classList.contains("hidden") &&
                (e.target === modal || e.target.id === "meta-close")) {
       closeMeta();
     }
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeMeta();
+    if (e.key === "Escape") {
+      if (lightbox) closeLightbox();
+      else closeMeta();
+    }
   });
+
+  // --- fullscreen: lightbox on gallery cards, native fullscreen in viewer ---
+  var lightbox = null;
+  function closeLightbox() {
+    if (!lightbox) return;
+    var lb = lightbox;
+    lightbox = null;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (err) {}
+    }
+    lb.remove();
+  }
+  function openLightbox(id, type) {
+    closeLightbox();
+    lightbox = document.createElement("div");
+    lightbox.className = "lightbox loading";
+    var close = document.createElement("button");
+    close.className = "lightbox-close";
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.textContent = "×";
+    lightbox.appendChild(close);
+    var media;
+    if (type === "video") {
+      media = document.createElement("video");
+      media.controls = true;
+      media.autoplay = true;
+      media.src = "/file/" + id;
+      media.addEventListener("loadeddata", function () {
+        if (lightbox) lightbox.classList.remove("loading");
+      });
+    } else {
+      media = document.createElement("img");
+      media.alt = "";
+      media.src = "/file/" + id;
+      var done = function () { if (lightbox) lightbox.classList.remove("loading"); };
+      media.addEventListener("load", done);
+      media.addEventListener("error", done);
+    }
+    lightbox.appendChild(media);
+    document.body.appendChild(lightbox);
+    if (lightbox.requestFullscreen) {
+      try { var fp = lightbox.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } catch (err) {}
+    }
+  }
+  function toggleStageFullscreen() {
+    var stage = document.getElementById("stage");
+    if (!stage) return;
+    if (document.fullscreenElement) {
+      try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (err) {}
+      return;
+    }
+    var el = stage.querySelector("video") || stage;
+    if (el.requestFullscreen) {
+      try { var fp = el.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } catch (err) {}
+    }
+  }
 
   // --- viewer: arrow-key navigation ---
   var links = document.querySelectorAll(".viewer-nav a[title]");

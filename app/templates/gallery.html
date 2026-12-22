@@ -14,6 +14,7 @@
     <img src="{{ url_for('thumb', asset_id=a.id) }}" alt="" loading="lazy" onerror="this.remove()">
     <div class="card-ph">🎬</div>
     <button class="meta-btn js-meta" data-id="{{ a.id }}" type="button" title="Show metadata" aria-label="Show metadata">ⓘ</button>
+    <button class="meta-btn fs-btn js-full" data-id="{{ a.id }}" data-type="{{ a.media_type }}" type="button" title="Open full screen" aria-label="Open full screen">⛶</button>
     {% if a.media_type == 'video' %}
       <span class="badge">▶ {{ a.duration | fmt_duration }}</span>
       <span class="kind">video</span>
