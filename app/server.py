@@ -418,12 +418,11 @@ def create_app() -> Flask:
         finally:
             conn.close()
 
-        ext = Path(a["path"]).suffix.lower().lstrip(".")
         return render_template(
             "viewer.html", a=a,
             prev_id=newer["id"] if newer else None,
             next_id=older["id"] if older else None,
-            is_heic=ext in ("heic", "heif"),
+            needs_preview=thumbs.needs_preview(a),
         )
 
     # ---- media ------------------------------------------------------------
@@ -457,14 +456,14 @@ def create_app() -> Flask:
     @app.route("/preview/<int:asset_id>")
     @login_required
     def preview(asset_id):
-        """Browser-viewable rendering: converted JPEG for RAW, original otherwise."""
+        """Browser-viewable rendering: converted JPEG for RAW/TIFF/HEIC,
+        the original file for everything else."""
         a = get_asset(asset_id)
         if not a:
             abort(404)
-        if a["media_type"] == "raw":
-            p = thumbs.ensure_preview(a)
-            if p:
-                return send_file(p, mimetype="image/jpeg", max_age=86400)
+        p = thumbs.ensure_preview(a)
+        if p:
+            return send_file(p, mimetype="image/jpeg", max_age=86400)
         return redirect(url_for("file", asset_id=asset_id))
 
     # ---- maintenance -------------------------------------------------------

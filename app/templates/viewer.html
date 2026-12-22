@@ -17,15 +17,11 @@
 </div>
 
 <div class="viewer-stage" id="stage">
-  {% if is_heic %}
-    <div class="empty">
-      <p>🖼️ HEIC/HEIF photos can't be previewed in the browser.</p>
-      <a class="btn primary" href="{{ url_for('file', asset_id=a.id) }}?download=1">Download instead</a>
-    </div>
-  {% elif a.media_type == 'raw' %}
-    <img src="{{ url_for('preview', asset_id=a.id) }}" alt="{{ a.rel_path }}">
-  {% elif a.media_type == 'video' %}
+  {% if a.media_type == 'video' %}
     <video controls preload="metadata" src="{{ url_for('file', asset_id=a.id) }}"></video>
+  {% elif needs_preview %}
+    {# TIFF/HEIC/RAW: browsers cannot render the original, show the JPEG conversion #}
+    <img src="{{ url_for('preview', asset_id=a.id) }}" alt="{{ a.rel_path }}">
   {% else %}
     <img src="{{ url_for('file', asset_id=a.id) }}" alt="{{ a.rel_path }}">
   {% endif %}

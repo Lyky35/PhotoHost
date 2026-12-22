@@ -108,7 +108,11 @@
     return Array.prototype.map.call(
       document.querySelectorAll(".js-full"),
       function (b) {
-        return { id: b.getAttribute("data-id"), type: b.getAttribute("data-type") };
+        return {
+          id: b.getAttribute("data-id"),
+          type: b.getAttribute("data-type"),
+          preview: b.getAttribute("data-preview") === "1",
+        };
       });
   }
   function closeLightbox() {
@@ -142,7 +146,7 @@
       m = document.createElement("img");
       m.alt = "";
       m.title = "Scroll to zoom · double-click to zoom · drag to pan";
-      m.src = (item.type === "raw" ? "/preview/" : "/file/") + item.id;
+      m.src = (item.preview ? "/preview/" : "/file/") + item.id;
       var done = function () {
         lb.el.classList.remove("loading");
         if (lb.zoom) lb.zoom.reset();

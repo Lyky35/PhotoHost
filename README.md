@@ -35,6 +35,9 @@ no accounts except yours.
   friends are indexed as photos: thumbnails and full-screen views are decoded
   server-side (libraw via `rawpy`) and cached; the ⬇ button still downloads
   the original RAW file. EXIF date/camera are read from the RAW container.
+- 🖼️ **TIFF & HEIC too** — formats browsers cannot render are converted to
+  JPEG on the fly (and cached) for thumbnails and full-screen viewing, while
+  downloads keep the original file.
 - 🔀 **Browse modes** — a global switch on the home page: **📅 Date** (year →
   month), **📁 Folder** (folder tiles → everything inside, recursively) or
   **📷 Camera** (one tile per EXIF camera → its photos across all dates).

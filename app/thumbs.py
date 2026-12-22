@@ -75,9 +75,20 @@ def _raw_thumb(src: Path, out: Path) -> bool:
     return False
 
 
+# Formats browsers cannot display; served as converted JPEG via /preview.
+PREVIEW_EXTS = {".tif", ".tiff", ".heic", ".heif"}
+
+
+def needs_preview(asset) -> bool:
+    """True when the original file is not browser-displayable."""
+    if asset["media_type"] == "raw":
+        return True
+    return Path(asset["path"]).suffix.lower() in PREVIEW_EXTS
+
+
 def ensure_preview(asset) -> Path | None:
-    """Full-resolution JPEG rendering of a RAW file (cached on disk)."""
-    if asset["media_type"] != "raw":
+    """Browser-viewable JPEG rendering (RAW/TIFF/HEIC), cached on disk."""
+    if not needs_preview(asset):
         return None
     key = hashlib.sha1(
         f"{asset['rel_path']}|{asset['mtime']}|{asset['file_size']}".encode()
@@ -89,13 +100,21 @@ def ensure_preview(asset) -> Path | None:
     if not src.is_file():
         return None
     try:
-        import rawpy
-        from PIL import Image
+        from PIL import Image, ImageOps
 
-        with rawpy.imread(str(src)) as r:
-            rgb = r.postprocess(use_camera_wb=True, output_bps=8)
+        if asset["media_type"] == "raw":
+            import rawpy
+
+            with rawpy.imread(str(src)) as r:
+                rgb = r.postprocess(use_camera_wb=True, output_bps=8)
+            img = Image.fromarray(rgb).convert("RGB")
+        else:
+            with Image.open(src) as img:
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
         out.parent.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(rgb).convert("RGB").save(out, "JPEG", quality=88)
+        img.save(out, "JPEG", quality=88)
     except Exception:
         return None
     return out if out.exists() else None
