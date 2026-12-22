@@ -36,23 +36,36 @@ container, one SQLite file, no cloud, no accounts except yours.
 
 ## Quick start (Docker)
 
-```bash
-git clone https://github.com/Lyky35/PhotoHost.git
-cd PhotoHost
+Pull the prebuilt image from the GitHub Container Registry — no clone, no build:
 
-# put your photos/videos in ./library (or point PH_LIBRARY elsewhere)
-mkdir -p library
+```bash
+mkdir -p data library
 # cp -r /path/to/your/photos/* library/
 
-docker compose up -d --build
+docker run -d --name phothost --restart unless-stopped \
+  -p 8000:8000 \
+  -v "$PWD/data:/data" \
+  -v "$PWD/library:/library:ro" \
+  ghcr.io/lyky35/phothost:latest
 ```
 
 Open <http://localhost:8000>, create your account on the setup page, and wait
 for the first scan to finish (the ⏳ badge in the corner disappears when the
 library is indexed).
 
-Running it on **another machine** with the library on a share/ZFS dataset?
-See [DEPLOY.md](DEPLOY.md).
+Updating later:
+
+```bash
+docker pull ghcr.io/lyky35/phothost:latest
+docker stop phothost && docker rm phothost
+docker run -d --name phothost --restart unless-stopped \
+  -p 8000:8000 -v "$PWD/data:/data" -v "$PWD/library:/library:ro" \
+  ghcr.io/lyky35/phothost:latest
+```
+
+Prefer to build from source (or hack on it)? `git clone` the repo and use
+`docker compose up -d --build` — or see the [DEPLOY.md](DEPLOY.md) guide for
+running it on another machine with your library on a share/ZFS dataset.
 
 ### Configuration
 
@@ -140,8 +153,9 @@ Audited 2026-12-21 with **trivy** (container image + OS packages) and
   and never modified. TLS termination is out of scope — put this behind a
   reverse proxy if you expose it beyond localhost/LAN.
 
-Keep the image fresh: rebuild periodically (`docker compose up -d --build`)
-to pick up new base packages and dependency fixes.
+Keep the image fresh: pull the latest build periodically
+(`docker pull ghcr.io/lyky35/phothost:latest`) to pick up new base packages
+and dependency fixes.
 
 ## License
 

@@ -1,13 +1,27 @@
-# Deploying PhotoHost on another machine (plain Docker)
+# Deploying PhotoHost on another machine
 
-Step-by-step for running PhotoHost on a different system with plain
-`docker` commands — no compose needed. Example library path:
-`/mnt/ZFS/downloads/photos` on your main server.
+Step-by-step for running PhotoHost on a different system. Example library
+path: `/mnt/ZFS/downloads/photos` on your main server.
+
+The fastest route: pull the prebuilt image from the GitHub Container
+Registry — no clone, no build:
+
+```bash
+mkdir -p data
+docker run -d \
+  --name phothost \
+  --restart unless-stopped \
+  -p 8000:8000 \
+  -v "$PWD/data:/data" \
+  -v /mnt/ZFS/downloads/photos:/library:ro \
+  ghcr.io/lyky35/phothost:latest
+```
+
+Everything below explains the pieces, plus how to build from source instead.
 
 ## 1. Prerequisites on the target machine
 
 - Linux with Docker Engine (`docker version`)
-- `git` (or download the repo as a zip)
 - Access to the photo folder — pick one:
   - **Share it in place** (recommended, no duplication): mount the dataset
     from the main host at the same path. Read-only is fine — PhotoHost never
@@ -24,15 +38,7 @@ sudo mount -t nfs -o ro mainhost:/mnt/ZFS/downloads/photos /mnt/ZFS/downloads/ph
 sudo sshfs -o ro mainhost:/mnt/ZFS/downloads/photos /mnt/ZFS/downloads/photos
 ```
 
-## 2. Get the code and build the image
-
-```bash
-git clone https://github.com/Lyky35/PhotoHost.git
-cd PhotoHost
-docker build -t phothost .
-```
-
-## 3. Run it
+## 2. Run it
 
 ```bash
 mkdir -p data
@@ -42,7 +48,7 @@ docker run -d \
   -p 8000:8000 \
   -v "$PWD/data:/data" \
   -v /mnt/ZFS/downloads/photos:/library:ro \
-  phothost
+  ghcr.io/lyky35/phothost:latest
 ```
 
 What the flags mean:
@@ -65,7 +71,7 @@ First run:
 3. Wait for the initial scan — the ⏳ badge in the corner disappears once the
    library is indexed. Big libraries take a while; later scans are incremental.
 
-## 4. Day-2 operations
+## 3. Day-2 operations
 
 ```bash
 docker logs -f phothost                      # watch scanning / errors
@@ -76,12 +82,12 @@ docker stop phothost && docker rm phothost  # remove (data/ stays on disk)
 **Update to a new version:**
 
 ```bash
-git pull
-docker build -t phothost .
+docker pull ghcr.io/lyky35/phothost:latest
 docker stop phothost && docker rm phothost
 docker run -d --name phothost --restart unless-stopped \
   -p 8000:8000 -v "$PWD/data:/data" \
-  -v /mnt/ZFS/downloads/photos:/library:ro phothost
+  -v /mnt/ZFS/downloads/photos:/library:ro \
+  ghcr.io/lyky35/phothost:latest
 ```
 
 The SQLite schema migrates itself on startup; the thumbnail cache is keyed by
@@ -90,7 +96,7 @@ file mtime+size, so changed files get fresh thumbnails automatically.
 **Backup** = copy (or snapshot) the `data/` directory. Restore = put it back
 and start the container; the library index re-scans automatically.
 
-## 5. Exposing it safely
+## 4. Exposing it safely
 
 PhotoHost speaks plain HTTP with cookie sessions. On a shared network put it
 behind a TLS reverse proxy (caddy/nginx/traefik), or bind to localhost and
@@ -109,8 +115,18 @@ proxy: `-p 127.0.0.1:8000:8000`.
 - **Scan seems stuck** — `docker logs -f phothost`; a broken file makes
   ffprobe complain but never stops the scan.
 
-## Prefer compose instead?
+## Build from source instead?
 
-The repo ships a `docker-compose.yml` that does the same thing in one
+```bash
+git clone https://github.com/Lyky35/PhotoHost.git
+cd PhotoHost
+docker build -t phothost .
+docker run -d --name phothost --restart unless-stopped \
+  -p 8000:8000 -v "$PWD/data:/data" \
+  -v /mnt/ZFS/downloads/photos:/library:ro phothost
+```
+
+The repo also ships a `docker-compose.yml` that does the same thing with
 `docker compose up -d --build` (library path via a `.env` with `PH_LIBRARY=`).
-See the README's Quick start.
+Every push to `main` and every `v*` tag rebuilds and republishes
+`ghcr.io/lyky35/phothost` automatically via GitHub Actions.
