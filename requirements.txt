@@ -2,3 +2,6 @@ flask>=3.0
 pillow>=10.4
 pillow-heif>=0.16
 waitress>=3.0
+# RAW decoding (bundled libraw) + EXIF from RAW containers
+rawpy>=0.24
+exifread>=3.0

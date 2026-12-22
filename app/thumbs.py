@@ -39,6 +39,68 @@ def _ffmpeg_thumb(src: Path, out: Path) -> bool:
     return False
 
 
+def _raw_thumb(src: Path, out: Path) -> bool:
+    """RAW thumbnail: embedded preview when present, full decode otherwise."""
+    try:
+        import rawpy
+        from PIL import Image
+    except ImportError:
+        return False
+    try:
+        with rawpy.imread(str(src)) as r:
+            try:
+                th = r.extract_thumb()
+            except (rawpy.LibRawNoThumbnailError,
+                    rawpy.LibRawUnsupportedThumbnailError):
+                th = None
+            if th is not None and th.format == rawpy.ThumbFormat.JPEG:
+                out.write_bytes(bytes(th.data))
+                return True
+            if th is not None and th.format == rawpy.ThumbFormat.BITMAP8:
+                img = Image.frombytes(
+                    "RGB", (getattr(th, "width", 0) or THUMB_SIZE,
+                            getattr(th, "height", 0) or THUMB_SIZE),
+                    bytes(th.data),
+                )
+                img.thumbnail((THUMB_SIZE, THUMB_SIZE))
+                img.save(out, "JPEG", quality=82)
+                return True
+            rgb = r.postprocess(use_camera_wb=True, output_bps=8)
+            img = Image.fromarray(rgb).convert("RGB")
+            img.thumbnail((THUMB_SIZE, THUMB_SIZE))
+            img.save(out, "JPEG", quality=82)
+            return True
+    except Exception:
+        return False
+    return False
+
+
+def ensure_preview(asset) -> Path | None:
+    """Full-resolution JPEG rendering of a RAW file (cached on disk)."""
+    if asset["media_type"] != "raw":
+        return None
+    key = hashlib.sha1(
+        f"{asset['rel_path']}|{asset['mtime']}|{asset['file_size']}".encode()
+    ).hexdigest()[:24]
+    out = DATA_DIR / "preview" / key[:2] / f"{key}.jpg"
+    if out.exists():
+        return out
+    src = Path(asset["path"])
+    if not src.is_file():
+        return None
+    try:
+        import rawpy
+        from PIL import Image
+
+        with rawpy.imread(str(src)) as r:
+            rgb = r.postprocess(use_camera_wb=True, output_bps=8)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(rgb).convert("RGB").save(out, "JPEG", quality=88)
+    except Exception:
+        return None
+    return out if out.exists() else None
+
+
 def ensure_thumb(asset) -> Path | None:
     """Return the path to the asset's thumbnail, generating it if needed."""
     out = _cache_file(asset)
@@ -60,6 +122,10 @@ def ensure_thumb(asset) -> Path | None:
                 if img.mode not in ("RGB", "L"):
                     img = img.convert("RGB")
                 img.save(out, "JPEG", quality=82)
+        elif asset["media_type"] == "raw":
+            out.parent.mkdir(parents=True, exist_ok=True)
+            if not _raw_thumb(src, out):
+                return None
         else:
             out.parent.mkdir(parents=True, exist_ok=True)
             if not _ffmpeg_thumb(src, out):

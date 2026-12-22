@@ -454,6 +454,19 @@ def create_app() -> Flask:
             abort(404)
         return send_file(p, mimetype="image/jpeg", max_age=86400)
 
+    @app.route("/preview/<int:asset_id>")
+    @login_required
+    def preview(asset_id):
+        """Browser-viewable rendering: converted JPEG for RAW, original otherwise."""
+        a = get_asset(asset_id)
+        if not a:
+            abort(404)
+        if a["media_type"] == "raw":
+            p = thumbs.ensure_preview(a)
+            if p:
+                return send_file(p, mimetype="image/jpeg", max_age=86400)
+        return redirect(url_for("file", asset_id=asset_id))
+
     # ---- maintenance -------------------------------------------------------
     @app.route("/rescan", methods=["POST"])
     @login_required

@@ -17,6 +17,12 @@ from .config import LIBRARY_DIR
 
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff"}
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".3gp", ".mts", ".m2ts"}
+# RAW camera files: decoded server-side (rawpy/libraw) into JPEG previews.
+RAW_EXTS = {
+    ".nef", ".cr2", ".cr3", ".arw", ".srf", ".slr", ".dng", ".raf", ".orf",
+    ".rw2", ".rwl", ".pef", ".sr2", ".x3f", ".3fr", ".erf", ".mos", ".iiq",
+    ".r3d",
+}
 # Extra formats handled only if pillow-heif is installed.
 HEIF_EXTS = {".heic", ".heif"}
 
@@ -93,6 +99,35 @@ def _photo_taken_at(path: Path, mtime: float) -> tuple[datetime, int | None, int
         return datetime.fromtimestamp(mtime), None, None, None
 
 
+def _raw_taken_at(path: Path, mtime: float) -> tuple[datetime, int | None, int | None, str | None]:
+    """Date/camera for a RAW file (EXIF via exifread), size via libraw."""
+    dt = camera = None
+    width = height = None
+    try:
+        import exifread
+
+        with open(path, "rb") as fh:
+            tags = exifread.process_file(fh, details=False)
+        raw_dt = tags.get("EXIF DateTimeOriginal") or tags.get("Image DateTime")
+        if raw_dt:
+            dt = _parse_exif_dt(str(raw_dt))
+        make = str(tags.get("Image Make") or "").strip()
+        model = str(tags.get("Image Model") or "").strip()
+        camera = f"{make} {model}".strip() or None
+    except Exception:
+        pass
+    if dt is None:
+        dt = datetime.fromtimestamp(mtime)
+    try:
+        import rawpy
+
+        with rawpy.imread(str(path)) as r:
+            width, height = r.sizes.width, r.sizes.height
+    except Exception:
+        pass
+    return dt, width, height, camera
+
+
 def _video_duration(path: Path) -> float | None:
     try:
         out = subprocess.run(
@@ -111,6 +146,8 @@ def _video_duration(path: Path) -> float | None:
 def _taken_at(path: Path, media_type: str, mtime: float):
     if media_type == "photo":
         return _photo_taken_at(path, mtime)
+    if media_type == "raw":
+        return _raw_taken_at(path, mtime)
     return datetime.fromtimestamp(mtime), None, None, None
 
 
@@ -144,6 +181,8 @@ def scan() -> dict:
                     media_type = "photo"
                 elif ext in VIDEO_EXTS:
                     media_type = "video"
+                elif ext in RAW_EXTS:
+                    media_type = "raw"
                 else:
                     continue
                 try:

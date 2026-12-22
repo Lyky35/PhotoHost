@@ -18,6 +18,8 @@
     {% if a.media_type == 'video' %}
       <span class="badge">▶ {{ a.duration | fmt_duration }}</span>
       <span class="kind">video</span>
+    {% elif a.media_type == 'raw' %}
+      <span class="kind raw">RAW</span>
     {% else %}
       <span class="kind photo">photo</span>
     {% endif %}

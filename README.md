@@ -31,6 +31,10 @@ no accounts except yours.
 - ⛶ **Fullscreen lightbox** — scroll wheel (or double-click) to zoom, drag to
   pan while zoomed, ‹ › buttons and arrow keys to step through the grid, and a
   ▶ slideshow that spends 5 seconds per image.
+- 🐘 **RAW support** — NEF, CR2, CR3, ARW, DNG, RAF, ORF, RW2, PEF, X3F and
+  friends are indexed as photos: thumbnails and full-screen views are decoded
+  server-side (libraw via `rawpy`) and cached; the ⬇ button still downloads
+  the original RAW file. EXIF date/camera are read from the RAW container.
 - 🔀 **Browse modes** — a global switch on the home page: **📅 Date** (year →
   month), **📁 Folder** (folder tiles → everything inside, recursively) or
   **📷 Camera** (one tile per EXIF camera → its photos across all dates).

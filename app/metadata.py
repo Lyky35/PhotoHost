@@ -175,15 +175,82 @@ def _video_groups(path: Path):
     return [{"group": "Video stream", "items": items}]
 
 
+def _raw_groups(path: Path):
+    """EXIF from RAW containers (NEF/CR2/ARW/DNG/...) via exifread."""
+    try:
+        import exifread
+    except ImportError:
+        return []
+    try:
+        with open(path, "rb") as fh:
+            tags = exifread.process_file(fh, details=False)
+    except Exception:
+        return []
+
+    def num(tag):
+        v = tags.get(tag)
+        if v is None:
+            return None
+        s = str(v).strip()
+        if "/" in s:  # Ratio, e.g. "1/60"
+            try:
+                n, d = s.split("/", 1)
+                n, d = float(n), float(d)
+                return n / d if d else None
+            except ValueError:
+                return None
+        try:
+            return float(s)
+        except ValueError:
+            return None
+
+    def gps(tag):
+        v = tags.get(tag)
+        if not v:
+            return None
+        try:
+            return sum(float(x.num) / float(x.den) for x in v.values) / 3.0
+        except Exception:
+            return None
+
+    lat, lon = gps("GPS GPSLatitude"), gps("GPS GPSLongitude")
+    if lat is not None and str(tags.get("GPS GPSLatitudeRef") or "N").upper().startswith("S"):
+        lat = -lat
+    if lon is not None and str(tags.get("GPS GPSLongitudeRef") or "E").upper().startswith("W"):
+        lon = -lon
+
+    camera = [
+        ("Make", str(tags.get("Image Make") or "").strip()),
+        ("Model", str(tags.get("Image Model") or "").strip()),
+        ("Software", str(tags.get("Image Software") or "").strip()),
+    ]
+    exposure = [
+        ("Exposure", _fmt_exposure(num("EXIF ExposureTime"))),
+        ("Aperture", _fmt_aperture(num("EXIF FNumber"))),
+        ("ISO", f"{num('EXIF ISOSpeedRatings'):.0f}" if num("EXIF ISOSpeedRatings") else None),
+        ("Focal length", f"{num('EXIF FocalLength'):g} mm" if num("EXIF FocalLength") else None),
+    ]
+    gps_items = []
+    if lat is not None and lon is not None:
+        gps_items = [("Latitude", f"{lat:.5f}°"), ("Longitude", f"{lon:.5f}°")]
+    groups = [
+        {"group": "Camera", "items": camera},
+        {"group": "Exposure", "items": exposure},
+        {"group": "GPS", "items": gps_items},
+    ]
+    return [g for g in groups if g["items"]]
+
+
 def metadata_for(asset) -> list:
     """Return [{group, items:[[label, value], ...]}, ...] for an asset row."""
     path = Path(asset["path"])
+    type_label = {"video": "Video", "raw": "RAW"}.get(asset["media_type"], "Photo")
     groups = [{
         "group": "File",
         "items": [
             ("Name", path.name),
             ("Path", asset["rel_path"]),
-            ("Type", "Video" if asset["media_type"] == "video" else "Photo"),
+            ("Type", type_label),
             ("Taken at", asset["taken_at"]),
             ("Dimensions",
              f'{asset["width"]}×{asset["height"]}' if asset["width"] else None),
@@ -193,6 +260,8 @@ def metadata_for(asset) -> list:
     }]
     if asset["media_type"] == "video":
         groups += _video_groups(path)
+    elif asset["media_type"] == "raw":
+        groups += _raw_groups(path)
     else:
         groups += _exif_groups(path)
 
